@@ -84,6 +84,7 @@ input.invalid{border-color:var(--bad);background:#FBEDE8}
 .prefix{position:relative}.prefix span{position:absolute;left:14px;top:50%;transform:translateY(-50%);color:var(--muted);font-weight:600}
 .prefix input{padding-left:44px;font-size:20px;font-weight:600;color:var(--brown)}
 .login{max-width:420px;margin:30px auto}
+.alerta{background:#FBEDE8;border:1.5px solid #E7B8AA;color:var(--bad);border-radius:12px;padding:12px 14px;font-size:14px;margin:0 0 14px}
 .stats.three{grid-template-columns:1fr 1fr 1fr}
 .stats.three .stat{padding:10px 12px}
 .stats.three .n{font-size:22px}
@@ -119,6 +120,7 @@ main{padding-bottom:calc(110px + env(safe-area-inset-bottom))}
   <section id="telaLogin" class="login">
     <h1>Bem-vindo à <em>equipe</em></h1>
     <p class="sub">Digite a senha da equipe para acessar o CRM.</p>
+    <div class="alerta hidden" id="avisoBanco"></div>
     <form id="formLogin" class="card" novalidate>
       <div class="field">
         <label for="senha">Senha da equipe <span class="req">*</span></label>
@@ -131,6 +133,7 @@ main{padding-bottom:calc(110px + env(safe-area-inset-bottom))}
 
   <!-- APP -->
   <section id="telaApp" class="hidden">
+    <div class="alerta hidden" id="avisoTeste">Modo de teste: os dados ficam só neste computador e somem ao fechar o servidor.</div>
     <!-- NOVO CLIENTE -->
     <div id="abaNovo">
       <h1>Novo <em>cliente</em></h1>
@@ -284,8 +287,13 @@ async function entrar(senha, silencioso){
     CLIENTES = j.clientes || [];
     $("#telaLogin").classList.add("hidden"); $("#telaApp").classList.remove("hidden");
     $("#sair").classList.remove("hidden"); $("#topTag").classList.add("hidden"); $("#nav").classList.remove("hidden");
+    $("#avisoTeste").classList.toggle("hidden", j.banco !== "memoria");
     render(); irAba(store.get("crm_aba"));
   } catch (e) {
+    if (e.status === 503) {          // senha certa, mas o banco não está conectado
+      $("#avisoBanco").textContent = e.message; $("#avisoBanco").classList.remove("hidden");
+      SENHA = ""; return;
+    }
     SENHA = ""; store.del("crm_senha");
     if (!silencioso) { $("#errSenha").textContent = e.status === 401 ? "Senha incorreta." : e.message; $("#senha").classList.add("invalid"); }
   }

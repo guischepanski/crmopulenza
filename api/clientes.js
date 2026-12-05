@@ -1,23 +1,49 @@
 // API do CRM Opulenza
 // GET    /api/clientes          -> lista os clientes
 // POST   /api/clientes          -> cadastra { nome, telefone, item, data }
-// PATCH  /api/clientes?id=...   -> registra a venda { status: "vendido", valor, dataVenda } ou desfaz { status: "aberto" }
+// PATCH  /api/clientes?id=...   -> registra a venda { status: "vendido", produto, valor, dataVenda } ou desfaz { status: "aberto" }
 // DELETE /api/clientes?id=...   -> exclui um cliente
 //
-// Os dados ficam no Upstash Redis (Marketplace da Vercel). A integração cria
-// as variáveis KV_REST_API_URL e KV_REST_API_TOKEN automaticamente.
+// Os dados ficam no Upstash Redis (Marketplace da Vercel). A integração cria as
+// variáveis de conexão automaticamente; os nomes variam (KV_REST_API_URL,
+// UPSTASH_REDIS_REST_URL, com ou sem prefixo, ou só REDIS_URL), então a API
+// procura todas essas formas.
 // O acesso é protegido pela variável CRM_SENHA (senha da equipe).
 
 const KEY = "opulenza:clientes";
 
-const REDIS_URL = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL;
-const REDIS_TOKEN = process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN;
+function descobrirBanco() {
+  const env = process.env;
+  const chaves = Object.keys(env);
+  // 1) URL + token REST (Upstash / antigo Vercel KV), com ou sem prefixo
+  const urlKey = chaves.find((k) => /(^|_)KV_REST_API_URL$/.test(k) && env[k])
+    || chaves.find((k) => /UPSTASH_REDIS_REST_URL$/.test(k) && env[k]);
+  if (urlKey) {
+    const tokenKey = urlKey.replace(/URL$/, "TOKEN");
+    if (env[tokenKey]) return { modo: "upstash", url: env[urlKey], token: env[tokenKey] };
+  }
+  // 2) Só a URL redis:// do Upstash: dá para montar o acesso REST a partir dela
+  const redisKey = chaves.find((k) => /(^|_)(REDIS_URL|KV_URL)$/.test(k) && env[k]);
+  if (redisKey) {
+    try {
+      const u = new URL(env[redisKey]);
+      if (u.hostname.endsWith("upstash.io") && u.password) {
+        return { modo: "upstash", url: `https://${u.hostname}`, token: decodeURIComponent(u.password) };
+      }
+      return { modo: "incompativel", encontrados: [redisKey], host: u.hostname };
+    } catch { /* URL inválida */ }
+  }
+  // 3) No computador (npm run dev): memória, só para testes
+  if (!env.VERCEL) return { modo: "memoria" };
+  // 4) Na Vercel sem banco: não finge que salvou
+  return { modo: "sem-banco", encontrados: chaves.filter((k) => /REDIS|KV|UPSTASH/i.test(k)) };
+}
 
-// Sem banco configurado (apenas para testes no computador): guarda na memória.
+const BANCO = descobrirBanco();
 const memoria = globalThis.__crmMemoria || (globalThis.__crmMemoria = new Map());
 
 async function redis(comando) {
-  if (!REDIS_URL || !REDIS_TOKEN) {
+  if (BANCO.modo === "memoria") {
     const [cmd, , campo, valor] = comando;
     if (cmd === "HGETALL") return [...memoria.entries()].flat();
     if (cmd === "HGET") return memoria.get(campo) ?? null;
@@ -25,12 +51,12 @@ async function redis(comando) {
     if (cmd === "HDEL") return memoria.delete(campo) ? 1 : 0;
     throw new Error("comando não suportado");
   }
-  const r = await fetch(REDIS_URL, {
+  const r = await fetch(BANCO.url, {
     method: "POST",
-    headers: { Authorization: `Bearer ${REDIS_TOKEN}`, "Content-Type": "application/json" },
+    headers: { Authorization: `Bearer ${BANCO.token}`, "Content-Type": "application/json" },
     body: JSON.stringify(comando),
   });
-  const json = await r.json();
+  const json = await r.json().catch(() => ({}));
   if (!r.ok || json.error) throw new Error(json.error || `Redis respondeu ${r.status}`);
   return json.result;
 }
@@ -70,6 +96,15 @@ export default async function handler(req, res) {
   if (!senha) return responder(res, 500, { erro: "Configure a variável CRM_SENHA na Vercel." });
   if (req.headers["x-crm-senha"] !== senha) return responder(res, 401, { erro: "Senha incorreta." });
 
+  if (BANCO.modo === "sem-banco" || BANCO.modo === "incompativel") {
+    return responder(res, 503, {
+      erro: BANCO.modo === "sem-banco"
+        ? "O banco de dados não está conectado. Na Vercel, abra Storage, conecte o banco Upstash a este projeto e faça Redeploy."
+        : "O banco conectado não é do tipo Upstash. Na Vercel, abra Storage, crie um banco Upstash (Redis) e conecte a este projeto.",
+      variaveisEncontradas: BANCO.encontrados,
+    });
+  }
+
   try {
     if (req.method === "GET") {
       const plano = (await redis(["HGETALL", KEY])) || [];
@@ -78,7 +113,7 @@ export default async function handler(req, res) {
         try { lista.push(JSON.parse(plano[i + 1])); } catch { /* ignora registro inválido */ }
       }
       lista.sort((a, b) => (b.data + b.criadoEm).localeCompare(a.data + a.criadoEm));
-      return responder(res, 200, { clientes: lista });
+      return responder(res, 200, { clientes: lista, banco: BANCO.modo });
     }
 
     if (req.method === "POST") {
@@ -102,13 +137,15 @@ export default async function handler(req, res) {
       if (corpo.status === "vendido") {
         const valor = typeof corpo.valor === "number" ? corpo.valor : Number(String(corpo.valor ?? "").replace(/\./g, "").replace(",", "."));
         const dataVenda = String(corpo.dataVenda || "").trim();
+        const produto = String(corpo.produto || cliente.item || "").trim().slice(0, 160);
         const erros = {};
+        if (!produto) erros.produto = "Informe o que foi vendido.";
         if (!isFinite(valor) || valor <= 0) erros.valor = "Informe o valor da venda.";
         if (!/^\d{4}-\d{2}-\d{2}$/.test(dataVenda) || isNaN(Date.parse(dataVenda))) erros.dataVenda = "Informe a data da venda.";
         if (Object.keys(erros).length) return responder(res, 400, { erro: "Preencha os campos obrigatórios.", erros });
-        Object.assign(cliente, { status: "vendido", valor: Math.round(valor * 100) / 100, dataVenda });
+        Object.assign(cliente, { status: "vendido", produto, valor: Math.round(valor * 100) / 100, dataVenda });
       } else if (corpo.status === "aberto") {
-        cliente.status = "aberto"; delete cliente.valor; delete cliente.dataVenda;
+        cliente.status = "aberto"; delete cliente.valor; delete cliente.dataVenda; delete cliente.produto;
       } else {
         return responder(res, 400, { erro: "Status inválido." });
       }
