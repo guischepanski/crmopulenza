@@ -1,0 +1,10 @@
+{
+  "name": "opulenza-crm",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "CRM simples da Opulenza para cadastro de clientes pelo celular",
+  "scripts": {
+    "dev": "node dev-server.mjs"
+  }
+}
