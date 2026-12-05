@@ -44,9 +44,6 @@ input.invalid{border-color:var(--bad);background:#FBEDE8}
 .btn[disabled]{opacity:.55}
 .btn.ghost{background:transparent;color:var(--brown);border:1.5px solid var(--brown)}
 .btn.gold{background:var(--ok);color:#fff}
-.tabs{display:grid;grid-template-columns:1fr 1fr;background:var(--peach-soft);border-radius:28px;padding:4px;margin:0 0 16px}
-.tabs button{height:44px;border:0;border-radius:24px;background:transparent;color:var(--brown-2);font-weight:600;letter-spacing:1px;font-size:14px}
-.tabs button.on{background:var(--brown);color:var(--peach)}
 .stats{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 0 16px}
 .stat{background:var(--brown);color:var(--peach);border-radius:14px;padding:12px 14px}
 .stat.light{background:#fff;color:var(--brown);border:1px solid var(--line)}
@@ -87,6 +84,24 @@ input.invalid{border-color:var(--bad);background:#FBEDE8}
 .prefix{position:relative}.prefix span{position:absolute;left:14px;top:50%;transform:translateY(-50%);color:var(--muted);font-weight:600}
 .prefix input{padding-left:44px;font-size:20px;font-weight:600;color:var(--brown)}
 .login{max-width:420px;margin:30px auto}
+.stats.three{grid-template-columns:1fr 1fr 1fr}
+.stats.three .stat{padding:10px 12px}
+.stats.three .n{font-size:22px}
+.month{display:flex;align-items:center;justify-content:space-between;background:#fff;border:1px solid var(--line);border-radius:28px;padding:4px;margin:0 0 12px}
+.month button{width:44px;height:44px;border-radius:22px;border:0;background:var(--peach-soft);color:var(--brown);font-size:24px;line-height:1}
+.month span{font-family:var(--serif);color:var(--brown);font-size:19px;text-transform:capitalize}
+.venda{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px 14px;display:flex;justify-content:space-between;align-items:center;gap:12px}
+.venda .vl{font-family:var(--serif);color:var(--ok);font-size:19px;white-space:nowrap}
+.venda .pr{color:var(--brown);font-weight:600;font-size:15px}
+.venda .cl{color:var(--muted);font-size:13px}
+main{padding-bottom:calc(110px + env(safe-area-inset-bottom))}
+.bottom{position:fixed;left:0;right:0;bottom:0;z-index:10;background:var(--brown);display:grid;grid-template-columns:repeat(3,1fr);padding:8px 8px calc(8px + env(safe-area-inset-bottom));box-shadow:0 -6px 18px rgba(40,24,10,.18)}
+.bottom button{background:none;border:0;color:var(--peach);opacity:.6;display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 0;font-size:12px;font-weight:600;letter-spacing:.5px}
+.bottom button.on{opacity:1}
+.bottom button.on svg{background:rgba(255,218,172,.16)}
+.bottom svg{width:44px;height:28px;padding:3px 10px;border-radius:14px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.bottom b{font-weight:600}
+.toast{bottom:calc(96px + env(safe-area-inset-bottom))!important}
 .hidden{display:none!important}
 .spin{width:18px;height:18px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:s .7s linear infinite}
 @keyframes s{to{transform:rotate(360deg)}}
@@ -116,20 +131,10 @@ input.invalid{border-color:var(--bad);background:#FBEDE8}
 
   <!-- APP -->
   <section id="telaApp" class="hidden">
-    <div class="stats">
-      <div class="stat"><div class="n" id="stVendido">R$ 0</div><div class="t">Vendido no mês</div></div>
-      <div class="stat light"><div class="n" id="stVendas">0</div><div class="t">Vendas no mês</div></div>
-      <div class="stat light"><div class="n" id="stClientes">0</div><div class="t">Clientes no mês</div></div>
-      <div class="stat light"><div class="n" id="stConv">0%</div><div class="t">Conversão no mês</div></div>
-    </div>
-
-    <div class="tabs" role="tablist">
-      <button type="button" class="on" data-tab="novo">Novo cliente</button>
-      <button type="button" data-tab="lista">Clientes <span id="qtd"></span></button>
-    </div>
-
     <!-- NOVO CLIENTE -->
     <div id="abaNovo">
+      <h1>Novo <em>cliente</em></h1>
+      <p class="sub">Todos os campos são obrigatórios.</p>
       <form id="formCliente" class="card" novalidate>
         <div class="field">
           <label for="nome">Nome do cliente <span class="req">*</span></label>
@@ -163,6 +168,12 @@ input.invalid{border-color:var(--bad);background:#FBEDE8}
 
     <!-- LISTA -->
     <div id="abaLista" class="hidden">
+      <h1><em>Clientes</em></h1>
+      <div class="stats three">
+        <div class="stat light"><div class="n" id="ctTotal">0</div><div class="t">Total</div></div>
+        <div class="stat light"><div class="n" id="ctAberto">0</div><div class="t">Em negociação</div></div>
+        <div class="stat light"><div class="n" id="ctVendido">0</div><div class="t">Vendidos</div></div>
+      </div>
       <div class="toolbar"><input id="busca" type="search" placeholder="Buscar por nome, telefone ou item"></div>
       <div class="chips">
         <button type="button" class="chip on" data-f="todos">Todos</button>
@@ -170,16 +181,52 @@ input.invalid{border-color:var(--bad);background:#FBEDE8}
         <button type="button" class="chip" data-f="vendido">Vendidos</button>
       </div>
       <div class="list" id="lista"></div>
-      <button class="btn ghost export" type="button" id="exportar">Exportar planilha (CSV)</button>
+      <button class="btn ghost export" type="button" id="exportar">Exportar clientes (CSV)</button>
+    </div>
+
+    <!-- VENDAS -->
+    <div id="abaVendas" class="hidden">
+      <h1><em>Vendas</em></h1>
+      <div class="month">
+        <button type="button" id="mesAnt" aria-label="Mês anterior">‹</button>
+        <span id="mesNome"></span>
+        <button type="button" id="mesProx" aria-label="Próximo mês">›</button>
+      </div>
+      <div class="stats">
+        <div class="stat"><div class="n" id="stVendido">R$ 0</div><div class="t">Total vendido</div></div>
+        <div class="stat light"><div class="n" id="stVendas">0</div><div class="t">Vendas</div></div>
+        <div class="stat light"><div class="n" id="stTicket">R$ 0</div><div class="t">Ticket médio</div></div>
+        <div class="stat light"><div class="n" id="stConv">0%</div><div class="t">Conversão</div></div>
+      </div>
+      <div class="toolbar"><input id="buscaVendas" type="search" placeholder="Buscar venda em todos os meses"></div>
+      <div class="list" id="listaVendas"></div>
+      <button class="btn ghost export" type="button" id="exportarVendas">Exportar vendas do mês (CSV)</button>
     </div>
   </section>
 </main>
+
+<nav class="bottom hidden" id="nav">
+  <button type="button" class="on" data-tab="novo">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Novo cliente</span>
+  </button>
+  <button type="button" data-tab="lista">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8M18 14.8c1.8.7 3 2.4 3.5 5.2"/></svg><span>Clientes <b id="qtd"></b></span>
+  </button>
+  <button type="button" data-tab="vendas">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span>Vendas</span>
+  </button>
+</nav>
 
 <!-- VENDA -->
 <div class="sheet-bg" id="sheetBg"></div>
 <form class="sheet" id="sheet" novalidate>
   <h2>Registrar <em>venda</em></h2>
   <p class="who" id="sheetWho"></p>
+  <div class="field">
+    <label for="produto">O que foi vendido <span class="req">*</span></label>
+    <input id="produto" list="itens" autocomplete="off" required>
+    <div class="err" data-for="produto"></div>
+  </div>
   <div class="field">
     <label for="valor">Valor da venda <span class="req">*</span></label>
     <div class="prefix"><span>R$</span><input id="valor" inputmode="numeric" placeholder="0,00" autocomplete="off" required></div>
@@ -236,8 +283,8 @@ async function entrar(senha, silencioso){
     store.set("crm_senha", senha);
     CLIENTES = j.clientes || [];
     $("#telaLogin").classList.add("hidden"); $("#telaApp").classList.remove("hidden");
-    $("#sair").classList.remove("hidden"); $("#topTag").classList.add("hidden");
-    render();
+    $("#sair").classList.remove("hidden"); $("#topTag").classList.add("hidden"); $("#nav").classList.remove("hidden");
+    render(); irAba(store.get("crm_aba"));
   } catch (e) {
     SENHA = ""; store.del("crm_senha");
     if (!silencioso) { $("#errSenha").textContent = e.status === 401 ? "Senha incorreta." : e.message; $("#senha").classList.add("invalid"); }
@@ -249,12 +296,16 @@ $("#formLogin").addEventListener("submit", (ev) => { ev.preventDefault(); const 
   entrar(s); });
 $("#sair").addEventListener("click", () => { store.del("crm_senha"); location.reload(); });
 
-/* ---------- tabs ---------- */
-$$(".tabs button").forEach(b => b.addEventListener("click", () => {
-  $$(".tabs button").forEach(x => x.classList.toggle("on", x === b));
-  $("#abaNovo").classList.toggle("hidden", b.dataset.tab !== "novo");
-  $("#abaLista").classList.toggle("hidden", b.dataset.tab !== "lista");
-}));
+/* ---------- abas (barra fixa) ---------- */
+function irAba(tab){
+  if (!["novo", "lista", "vendas"].includes(tab)) tab = "novo";
+  $$("#nav button").forEach(x => x.classList.toggle("on", x.dataset.tab === tab));
+  $("#abaNovo").classList.toggle("hidden", tab !== "novo");
+  $("#abaLista").classList.toggle("hidden", tab !== "lista");
+  $("#abaVendas").classList.toggle("hidden", tab !== "vendas");
+  store.set("crm_aba", tab); window.scrollTo(0, 0);
+}
+$$("#nav button").forEach(b => b.addEventListener("click", () => irAba(b.dataset.tab)));
 
 /* ---------- máscaras ---------- */
 $("#telefone").addEventListener("input", (e) => {
@@ -300,8 +351,8 @@ $("#formCliente").addEventListener("submit", async (ev) => {
 /* ---------- venda ---------- */
 function abrirVenda(id){
   const c = CLIENTES.find(x => x.id === id); if (!c) return;
-  vendaId = id; $("#sheetWho").textContent = `${c.nome} · ${c.item}`;
-  $("#valor").value = ""; $("#dataVenda").value = hoje(); mostrarErros($("#sheet"), {});
+  vendaId = id; $("#sheetWho").textContent = `${c.nome} · interesse: ${c.item}`;
+  $("#produto").value = c.item; $("#valor").value = ""; $("#dataVenda").value = hoje(); mostrarErros($("#sheet"), {});
   $("#sheetBg").style.display = "block"; requestAnimationFrame(() => $("#sheet").classList.add("open"));
   setTimeout(() => $("#valor").focus(), 260);
 }
@@ -312,14 +363,17 @@ $("#sheet").addEventListener("submit", async (ev) => {
   ev.preventDefault();
   const valor = Number($("#valor").value.replace(/\./g, "").replace(",", ".")) || 0;
   const dataVenda = $("#dataVenda").value;
+  const produto = $("#produto").value.trim();
   const erros = {};
+  if (!produto) erros.produto = "Informe o que foi vendido.";
   if (valor <= 0) erros.valor = "Informe o valor da venda.";
   if (!dataVenda) erros.dataVenda = "Informe a data da venda.";
   mostrarErros(ev.target, erros); if (Object.keys(erros).length) return;
   const btn = $("#btnVenda"); btn.disabled = true; btn.innerHTML = '<span class="spin"></span>';
   try {
-    const j = await api("PATCH", "/api/clientes?id=" + encodeURIComponent(vendaId), { status: "vendido", valor, dataVenda });
+    const j = await api("PATCH", "/api/clientes?id=" + encodeURIComponent(vendaId), { status: "vendido", valor, dataVenda, produto });
     const i = CLIENTES.findIndex(x => x.id === j.cliente.id); if (i >= 0) CLIENTES[i] = j.cliente;
+    mesSel = dataVenda.slice(0, 7);
     render(); fecharVenda(); toast("Venda registrada: " + brl(valor));
   } catch (e) { if (e.erros) mostrarErros(ev.target, e.erros); toast(e.message, true); }
   finally { btn.disabled = false; btn.textContent = "Confirmar venda"; }
@@ -349,18 +403,39 @@ $("#lista").addEventListener("click", (e) => {
   if (b.dataset.a === "excluir") excluir(id);
 });
 
-function render(){ renderStats(); renderLista(); $("#qtd").textContent = CLIENTES.length ? `(${CLIENTES.length})` : ""; }
+function render(){ renderContagem(); renderLista(); renderVendas(); $("#qtd").textContent = CLIENTES.length ? `(${CLIENTES.length})` : ""; }
 
-function renderStats(){
-  const mes = hoje().slice(0, 7);
-  const vendasMes = CLIENTES.filter(c => c.status === "vendido" && (c.dataVenda || "").startsWith(mes));
-  const clientesMes = CLIENTES.filter(c => (c.data || "").startsWith(mes));
-  const total = vendasMes.reduce((s, c) => s + (c.valor || 0), 0);
-  const convertidos = clientesMes.filter(c => c.status === "vendido").length;
+function renderContagem(){
+  const vend = CLIENTES.filter(c => c.status === "vendido").length;
+  $("#ctTotal").textContent = CLIENTES.length; $("#ctVendido").textContent = vend; $("#ctAberto").textContent = CLIENTES.length - vend;
+}
+
+/* ---------- vendas ---------- */
+let mesSel = hoje().slice(0, 7);
+const MESES = ["janeiro","fevereiro","março","abril","maio","junho","julho","agosto","setembro","outubro","novembro","dezembro"];
+function mudarMes(delta){ let [y, m] = mesSel.split("-").map(Number); m += delta; if (m < 1) { m = 12; y--; } if (m > 12) { m = 1; y++; } mesSel = `${y}-${String(m).padStart(2, "0")}`; renderVendas(); }
+$("#mesAnt").addEventListener("click", () => mudarMes(-1));
+$("#mesProx").addEventListener("click", () => mudarMes(1));
+$("#buscaVendas").addEventListener("input", renderVendas);
+const vendidos = () => CLIENTES.filter(c => c.status === "vendido").sort((a, b) => (b.dataVenda || "").localeCompare(a.dataVenda || ""));
+
+function renderVendas(){
+  const [y, m] = mesSel.split("-").map(Number);
+  $("#mesNome").textContent = `${MESES[m - 1]} ${y}`;
+  const doMes = vendidos().filter(c => (c.dataVenda || "").startsWith(mesSel));
+  const clientesMes = CLIENTES.filter(c => (c.data || "").startsWith(mesSel));
+  const total = doMes.reduce((s, c) => s + (c.valor || 0), 0);
   $("#stVendido").textContent = brl(total).replace(",00", "");
-  $("#stVendas").textContent = vendasMes.length;
-  $("#stClientes").textContent = clientesMes.length;
-  $("#stConv").textContent = clientesMes.length ? Math.round(convertidos / clientesMes.length * 100) + "%" : "0%";
+  $("#stVendas").textContent = doMes.length;
+  $("#stTicket").textContent = brl(doMes.length ? total / doMes.length : 0).replace(",00", "");
+  const conv = clientesMes.filter(c => c.status === "vendido").length;
+  $("#stConv").textContent = clientesMes.length ? Math.round(conv / clientesMes.length * 100) + "%" : "0%";
+  const q = $("#buscaVendas").value.trim().toLowerCase();
+  const lista = q ? vendidos().filter(c => [c.nome, c.produto || c.item, fmtData(c.dataVenda), brl(c.valor)].join(" ").toLowerCase().includes(q)) : doMes;
+  if (!lista.length) { $("#listaVendas").innerHTML = `<div class="empty">${q ? "Nenhuma venda encontrada." : "Nenhuma venda neste mês."}</div>`; return; }
+  $("#listaVendas").innerHTML = (q ? `<div class="meta" style="margin:0 2px 2px">${lista.length} venda(s) encontrada(s) em todos os meses</div>` : "") + lista.map(c => `
+    <div class="venda"><div><div class="pr">${esc(c.produto || c.item)}</div><div class="cl">${esc(c.nome)} · ${esc(fmtData(c.dataVenda))}</div></div>
+    <div class="vl">${esc(brl(c.valor))}</div></div>`).join("");
 }
 
 function renderLista(){
@@ -374,7 +449,7 @@ function renderLista(){
       <div class="row"><div><div class="nm">${esc(c.nome)}</div><div class="meta">${esc(fmtTel(c.telefone))} · entrou em ${esc(fmtData(c.data))}</div></div>
       <span class="badge${vendido ? " sold" : ""}">${vendido ? "Vendido" : "Em negociação"}</span></div>
       <span class="item">${esc(c.item)}</span>
-      ${vendido ? `<div class="sale"><span>Venda em ${esc(fmtData(c.dataVenda))}</span><b>${esc(brl(c.valor))}</b></div>` : ""}
+      ${vendido ? `<div class="sale"><span>Vendido ${esc(c.produto || c.item)}<br>em ${esc(fmtData(c.dataVenda))}</span><b>${esc(brl(c.valor))}</b></div>` : ""}
       <div class="acts">
         <a class="wa" href="https://wa.me/${esc(tel)}" target="_blank" rel="noopener">WhatsApp</a>
         <a href="tel:+${esc(tel)}">Ligar</a>
@@ -385,15 +460,20 @@ function renderLista(){
 }
 
 /* ---------- exportar ---------- */
-$("#exportar").addEventListener("click", () => {
-  const cab = ["Nome", "Telefone", "Item de interesse", "Data de entrada", "Status", "Valor da venda", "Data da venda"];
-  const linhas = CLIENTES.map(c => [c.nome, fmtTel(c.telefone), c.item, fmtData(c.data), c.status === "vendido" ? "Vendido" : "Em negociação",
-    c.status === "vendido" ? String(c.valor).replace(".", ",") : "", fmtData(c.dataVenda)]);
+function baixarCSV(nome, cab, linhas){
   const csv = [cab, ...linhas].map(l => l.map(v => `"${String(v ?? "").replace(/"/g, '""')}"`).join(";")).join("\r\n");
   const blob = new Blob(["﻿" + csv], { type: "text/csv;charset=utf-8" });
-  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `clientes-opulenza-${hoje()}.csv`; a.click();
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = nome; a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 2000);
-});
+}
+const num = (v) => String(v ?? "").replace(".", ",");
+$("#exportar").addEventListener("click", () => baixarCSV(`clientes-opulenza-${hoje()}.csv`,
+  ["Nome", "Telefone", "Item de interesse", "Data de entrada", "Status", "O que foi vendido", "Valor da venda", "Data da venda"],
+  CLIENTES.map(c => { const v = c.status === "vendido"; return [c.nome, fmtTel(c.telefone), c.item, fmtData(c.data), v ? "Vendido" : "Em negociação",
+    v ? (c.produto || c.item) : "", v ? num(c.valor) : "", fmtData(c.dataVenda)]; })));
+$("#exportarVendas").addEventListener("click", () => baixarCSV(`vendas-opulenza-${mesSel}.csv`,
+  ["Data da venda", "O que foi vendido", "Cliente", "Telefone", "Valor da venda"],
+  vendidos().filter(c => (c.dataVenda || "").startsWith(mesSel)).map(c => [fmtData(c.dataVenda), c.produto || c.item, c.nome, fmtTel(c.telefone), num(c.valor)])));
 
 /* ---------- início ---------- */
 $("#data").value = hoje();
